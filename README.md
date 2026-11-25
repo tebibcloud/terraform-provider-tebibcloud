@@ -6,7 +6,7 @@ through the public API (`/api/v1` on `console.tebibcloud.com`) with the same cre
 
 Moving from `tebibhost/tebib` 0.1.0? See the 0.1.0 entry in CHANGELOG.md.
 
-Preview (0.x): breaking changes are allowed before 1.0.0 and are listed in CHANGELOG.md.
+Versions 0.x: breaking changes are allowed before 1.0.0 and are listed in CHANGELOG.md.
 It is on the [Terraform registry](https://registry.terraform.io/providers/tebibcloud/tebibcloud/latest).
 It is not on the OpenTofu registry yet; until it is, OpenTofu installs it with
 `source = "registry.terraform.io/tebibcloud/tebibcloud"`.
