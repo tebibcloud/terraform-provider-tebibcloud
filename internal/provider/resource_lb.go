@@ -36,7 +36,7 @@ import (
 // Load balancers (ADR 0040). Target groups, listeners and targets live inside the load
 // balancer in the API; each is its own resource here (like security group rules), so one
 // can change without touching the others. Every change answers with the whole load
-// balancer, which then settles while its nodes pick the change up.
+// balancer, which then settles while its instances pick the change up.
 
 func lbPath(project, id string) string { return client.ProjectPath(project, "load-balancers", id) }
 
@@ -161,8 +161,8 @@ func (r *loadBalancerResource) Schema(ctx context.Context, _ resource.SchemaRequ
 			"vpc_id":         computedString("The VPC it is in."),
 			"address":        computedString("Its address inside the VPC (from 100.68.0.0/16)."),
 			"public_address": computedString("Its public IPv4 address (public load balancers)."),
-			"nodes_desired":  volatileInt("Load balancer nodes it should run."),
-			"nodes_ready":    volatileInt("Load balancer nodes running and ready."),
+			"nodes_desired":  volatileInt("Load balancer instances it should run."),
+			"nodes_ready":    volatileInt("Load balancer instances running and ready."),
 		}),
 		Blocks: map[string]schema.Block{
 			"timeouts": timeouts.Block(ctx, timeouts.Opts{Create: true, Update: true, Delete: true}),

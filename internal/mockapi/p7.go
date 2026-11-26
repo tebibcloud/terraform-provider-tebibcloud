@@ -19,7 +19,7 @@ func (s *Server) VerifyZone(zonePath string) {
 	})
 }
 
-// SetObjects pretends a bucket holds objects (the real count comes from Ceph).
+// SetObjects pretends a bucket holds objects (the real count comes from the storage service).
 func (s *Server) SetObjects(bucketPath string, n int) {
 	s.Mutate(bucketPath, func(o map[string]any) { o["object_count"] = n })
 }

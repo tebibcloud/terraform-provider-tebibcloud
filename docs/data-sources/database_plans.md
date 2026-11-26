@@ -48,11 +48,11 @@ resource "tebibcloud_database" "app" {
 Read-Only:
 
 - `code` (String) Plan code, e.g. `b1.micro`.
-- `cpu_millicores` (Number) Exact CPU: 500 is half a vCPU.
+- `cpu_millicores` (Number) vCPU size in thousandths of a vCPU.
 - `default_disk_gib` (Number) Disk a new database gets.
 - `max_connections` (Number) Connections the database accepts.
 - `max_disk_gib` (Number) Largest disk.
 - `memory_mib` (Number) Memory in MiB.
 - `name` (String) Meter name, e.g. `db.b1.micro` (see `tebibcloud_prices`).
 - `schedulable` (Boolean) A database of this plan can be created right now (advisory: creating decides).
-- `vcpus` (Number) Whole vCPUs, rounded up.
+- `vcpus` (Number) vCPUs of the plan.

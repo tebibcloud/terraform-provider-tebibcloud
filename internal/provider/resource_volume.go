@@ -43,7 +43,7 @@ func (r *volumeResource) Metadata(_ context.Context, req resource.MetadataReques
 
 func (r *volumeResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "An empty block storage volume (Ceph RBD). Attach it to a VM with " +
+		MarkdownDescription: "An empty block storage volume. Attach it to a VM with " +
 			"`tebibcloud_volume_attachment`. It can grow in place; a smaller size replaces it. " +
 			"Deleting it destroys its data.",
 		Attributes: mergeAttrs(metaAttrs("volumes", "Volume ID (`vol-...`)."), map[string]schema.Attribute{

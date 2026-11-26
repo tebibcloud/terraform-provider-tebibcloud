@@ -3,12 +3,12 @@
 page_title: "tebibcloud_volume Resource - tebibcloud"
 subcategory: ""
 description: |-
-  An empty block storage volume (Ceph RBD). Attach it to a VM with tebibcloud_volume_attachment. It can grow in place; a smaller size replaces it. Deleting it destroys its data.
+  An empty block storage volume. Attach it to a VM with tebibcloud_volume_attachment. It can grow in place; a smaller size replaces it. Deleting it destroys its data.
 ---
 
 # tebibcloud_volume (Resource)
 
-An empty block storage volume (Ceph RBD). Attach it to a VM with `tebibcloud_volume_attachment`. It can grow in place; a smaller size replaces it. Deleting it destroys its data.
+An empty block storage volume. Attach it to a VM with `tebibcloud_volume_attachment`. It can grow in place; a smaller size replaces it. Deleting it destroys its data.
 
 ## Example Usage
 

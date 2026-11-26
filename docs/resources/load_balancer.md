@@ -70,8 +70,8 @@ output "address" {
 - `address` (String) Its address inside the VPC (from 100.68.0.0/16).
 - `created_at` (String) When it was created (RFC 3339).
 - `id` (String) Load balancer ID (`lb-...`).
-- `nodes_desired` (Number) Load balancer nodes it should run.
-- `nodes_ready` (Number) Load balancer nodes running and ready.
+- `nodes_desired` (Number) Load balancer instances it should run.
+- `nodes_ready` (Number) Load balancer instances running and ready.
 - `public_address` (String) Its public IPv4 address (public load balancers).
 - `state` (String) Lifecycle state: `active` once ready (or `error`).
 - `status_message` (String) What the platform last said about the resource.

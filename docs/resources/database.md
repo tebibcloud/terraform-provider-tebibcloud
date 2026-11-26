@@ -3,12 +3,12 @@
 page_title: "tebibcloud_database Resource - tebibcloud"
 subcategory: ""
 description: |-
-  A managed Postgres database: its own cluster, reached from the VMs of its VPC on a private address with TLS and a password. Backups are off unless you turn them on (backup_enabled): without them there is no point-in-time restore. The owner's password is only known when the database is created: it is stored in the Terraform state (marked sensitive), so keep the state encrypted. An imported database has no password (reset it with tebib db reset-password).
+  A managed Postgres database: its own instance, reached from the VMs of its VPC on a private address with TLS and a password. Backups are off unless you turn them on (backup_enabled): without them there is no point-in-time restore. The owner's password is only known when the database is created: it is stored in the Terraform state (marked sensitive), so keep the state encrypted. An imported database has no password (reset it with tebib db reset-password).
 ---
 
 # tebibcloud_database (Resource)
 
-A managed Postgres database: its own cluster, reached from the VMs of its VPC on a private address with TLS and a password. Backups are **off unless you turn them on** (`backup_enabled`): without them there is no point-in-time restore. The owner's password is only known when the database is created: it is stored in the Terraform state (marked sensitive), so keep the state encrypted. An imported database has no password (reset it with `tebib db reset-password`).
+A managed Postgres database: its own instance, reached from the VMs of its VPC on a private address with TLS and a password. Backups are **off unless you turn them on** (`backup_enabled`): without them there is no point-in-time restore. The owner's password is only known when the database is created: it is stored in the Terraform state (marked sensitive), so keep the state encrypted. An imported database has no password (reset it with `tebib db reset-password`).
 
 ## Example Usage
 
@@ -50,13 +50,13 @@ output "database_password" {
 - `disk_gib` (Number) Disk per instance in GiB, at least 5 (default: the plan's). It can grow, never shrink.
 - `fallback_enabled` (Boolean) A fallback port for clients that can't use direct TLS (libpq before 17). From a small fixed pool, limited per organization.
 - `maintenance_window` (String) Weekly four-hour window for minor updates (UTC), e.g. `sun-02` (default).
-- `mode` (String) `single` (default) or `ha`: a standby on another node with automatic failover, billed as a second instance.
+- `mode` (String) `single` (default) or `ha`: a standby with automatic failover, billed as a second instance.
 - `plan` (String) Plan code from the `tebibcloud_database_plans` data source, e.g. `b1.nano` or `b1.micro`. Default: the platform's default plan (`b1.micro`). The code is checked against the plans the API offers at plan time. Changing it restarts the database.
 - `project_id` (String) Project ID (`p-...`). Default: the provider's `project`. Changing it replaces the resource.
 - `public_enabled` (Boolean) Open the database to the internet. Needs a non-empty `allow_list` (enforced before TLS and password). Postgres 17+ clients connect to `public_host` port 5432 with `sslnegotiation=direct`; others need `fallback_enabled`.
 - `region` (String) Region code, e.g. `neo`. Default: the VPC's region. Changing it replaces the resource.
 - `skip_final_backup` (Boolean) On destroy, don't take a final backup. Default `false`: a final backup is taken and kept for 7 days (billed). With backups on it is always taken.
-- `subnet_id` (String) The subnet where the private address's two proxy pods run (default: the VPC's default subnet). Changing it replaces the database.
+- `subnet_id` (String) The subnet of the database's private address (default: the VPC's default subnet). Changing it replaces the database.
 - `tags` (Map of String) Tags (key-value pairs). IAM policies can match them. Default: none.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
 - `version` (Number) Postgres major version, `18` (default) or `17`. Changing it replaces the database.
@@ -67,7 +67,7 @@ output "database_password" {
 
 - `address` (String) The private address inside the VPC (port 5432).
 - `ca_certificate` (String) The database's CA certificate (PEM), for `sslrootcert`.
-- `cpu_millicores` (Number) Exact CPU of an instance: 500 is half a vCPU.
+- `cpu_millicores` (Number) vCPU size of an instance in thousandths of a vCPU.
 - `created_at` (String) When it was created (RFC 3339).
 - `disk_used_bytes` (Number) Bytes used on the database disk (null until measured).
 - `fallback_port` (Number) The fallback port (null while off).
@@ -82,7 +82,7 @@ output "database_password" {
 - `state` (String) Lifecycle state: `active` once ready (or `error`).
 - `status_message` (String) What the platform last said about the resource.
 - `trn` (String) TebibCloud resource name (TRN), for IAM policies.
-- `vcpus` (Number) Whole vCPUs of an instance (the plan's CPU rounded up).
+- `vcpus` (Number) vCPUs of an instance.
 
 <a id="nestedblock--timeouts"></a>
 ### Nested Schema for `timeouts`

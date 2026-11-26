@@ -74,7 +74,7 @@ func (r *databaseResource) Metadata(_ context.Context, req resource.MetadataRequ
 
 func (r *databaseResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "A managed Postgres database: its own cluster, reached from the VMs of its " +
+		MarkdownDescription: "A managed Postgres database: its own instance, reached from the VMs of its " +
 			"VPC on a private address with TLS and a password. Backups are **off unless you turn them " +
 			"on** (`backup_enabled`): without them there is no point-in-time restore. The owner's " +
 			"password is only known when the database is created: it is stored in the Terraform state " +
@@ -97,7 +97,7 @@ func (r *databaseResource) Schema(ctx context.Context, _ resource.SchemaRequest,
 			},
 			"mode": schema.StringAttribute{
 				Optional: true, Computed: true, Default: stringdefault.StaticString("single"),
-				MarkdownDescription: "`single` (default) or `ha`: a standby on another node with automatic " +
+				MarkdownDescription: "`single` (default) or `ha`: a standby with automatic " +
 					"failover, billed as a second instance.",
 				Validators: []validator.String{stringvalidator.OneOf("single", "ha")},
 			},
@@ -117,7 +117,7 @@ func (r *databaseResource) Schema(ctx context.Context, _ resource.SchemaRequest,
 			},
 			"subnet_id": schema.StringAttribute{
 				Optional: true, Computed: true,
-				MarkdownDescription: "The subnet where the private address's two proxy pods run (default: the " +
+				MarkdownDescription: "The subnet of the database's private address (default: the " +
 					"VPC's default subnet). Changing it replaces the database.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown(),
@@ -164,8 +164,8 @@ func (r *databaseResource) Schema(ctx context.Context, _ resource.SchemaRequest,
 			},
 			"region":           regionAttr("the VPC's region"),
 			"zone":             zoneAttr(),
-			"vcpus":            volatileInt("Whole vCPUs of an instance (the plan's CPU rounded up)."),
-			"cpu_millicores":   volatileInt("Exact CPU of an instance: 500 is half a vCPU."),
+			"vcpus":            volatileInt("vCPUs of an instance."),
+			"cpu_millicores":   volatileInt("vCPU size of an instance in thousandths of a vCPU."),
 			"disk_used_bytes":  volatileInt("Bytes used on the database disk (null until measured)."),
 			"memory_mib":       volatileInt("Memory of an instance in MiB."),
 			"power_state":      volatileString("`running` or `stopped`."),

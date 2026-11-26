@@ -44,7 +44,7 @@ output "database_ca_certificate" {
 - `backup_enabled` (Boolean) Whether backups (and point-in-time restore) are on.
 - `backup_retention_days` (Number) Days of backups kept.
 - `ca_certificate` (String) The database's CA certificate (PEM), for `sslrootcert`.
-- `cpu_millicores` (Number) Exact CPU of an instance: 500 is half a vCPU.
+- `cpu_millicores` (Number) vCPU size of an instance in thousandths of a vCPU.
 - `description` (String) Description.
 - `disk_gib` (Number) Disk per instance in GiB.
 - `disk_used_bytes` (Number) Bytes used on the disk (null until measured).
@@ -62,10 +62,10 @@ output "database_ca_certificate" {
 - `public_host` (String) The public host name (empty while the endpoint is off).
 - `region` (String) Region code, e.g. `neo`.
 - `state` (String) Lifecycle state.
-- `subnet_id` (String) The subnet of the private address's proxy pods.
+- `subnet_id` (String) The subnet of the database's private address.
 - `tags` (Map of String) Tags.
 - `trn` (String) TRN.
-- `vcpus` (Number) Whole vCPUs of an instance.
+- `vcpus` (Number) vCPUs of an instance.
 - `version` (Number) Postgres major version.
 - `vpc_id` (String) The VPC whose VMs connect.
 - `zone` (String) Zone code in the region, empty if the platform didn't pick one.
