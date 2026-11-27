@@ -193,6 +193,9 @@ func (p *tebibcloudProvider) Resources(_ context.Context) []func() resource.Reso
 		newDNSZoneResource,
 		newDNSRecordResource,
 		newSnapshotScheduleResource,
+		newAppResource,
+		newAppDatabaseAttachmentResource,
+		newAppDomainResource,
 	}
 }
 
@@ -209,5 +212,6 @@ func (p *tebibcloudProvider) DataSources(_ context.Context) []func() datasource.
 		newStorageDataSource,
 		newDatabaseDataSource,
 		newDatabasePlansDataSource,
+		newAppDataSource,
 	}
 }

@@ -28,7 +28,7 @@ const s3Endpoint = "https://s3.neo.example"
 
 var p7Collections = map[string]bool{
 	"storage": true, "buckets": true, "storage-keys": true, "load-balancers": true,
-	"snapshot-schedules": true, "dns": true, "databases": true, "certificates": true,
+	"snapshot-schedules": true, "dns": true, "databases": true, "certificates": true, "apps": true,
 }
 
 // p7 handles the Phase 7 collections; ok is false for anything else.
@@ -90,6 +90,10 @@ func (s *Server) p7(method, project string, parts []string, q map[string][]strin
 			status, out, e := s.databasePart(method, o, parts[2:], body)
 			return true, status, out, e
 		}
+		if coll == "apps" {
+			status, out, e := s.appPart(method, pp, ip, o, parts[2:], body)
+			return true, status, out, e
+		}
 		if coll != "load-balancers" {
 			return true, 0, nil, notFound("Route")
 		}
@@ -140,12 +144,12 @@ func withoutSecret(o map[string]any) map[string]any {
 
 var p7Prefixes = map[string]string{
 	"buckets": "bkt", "storage-keys": "s3key", "load-balancers": "lb", "snapshot-schedules": "ssch",
-	"databases": "pgdb", "certificates": "cert",
+	"databases": "pgdb", "certificates": "cert", "apps": "app",
 }
 
 var p7Services = map[string]string{
 	"buckets": "storage", "storage-keys": "storage", "load-balancers": "network", "snapshot-schedules": "compute",
-	"databases": "db", "certificates": "network",
+	"databases": "db", "certificates": "network", "apps": "apps",
 }
 
 func (s *Server) createP7(project, coll string, body map[string]any) (int, any, *apiErr) {
@@ -166,6 +170,10 @@ func (s *Server) createP7(project, coll string, body map[string]any) (int, any, 
 	regionZone(o, coll, body)
 	var apply map[string]any
 	switch coll {
+	case "apps":
+		if e := s.initApp(id, o, body); e != nil {
+			return 0, nil, e
+		}
 	case "buckets":
 		vis := str(body["visibility"])
 		if vis == "" {
@@ -377,6 +385,8 @@ func (s *Server) patchP7(coll string, o, body map[string]any) *apiErr {
 		}
 	}
 	switch coll {
+	case "apps":
+		return s.patchApp(o, body)
 	case "buckets":
 		if v := body["visibility"]; v != nil {
 			o["visibility"] = v

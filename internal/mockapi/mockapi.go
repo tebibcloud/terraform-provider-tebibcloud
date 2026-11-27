@@ -45,6 +45,8 @@ type Server struct {
 	calls   []string
 	// FailCreate makes the next create of a collection settle in state "error".
 	failCreate map[string]string
+	// appEnv holds each app's environment values: the API only returns the names.
+	appEnv map[string]map[string]string
 }
 
 type transition struct {
@@ -655,7 +657,7 @@ func (s *Server) create(project, coll string, body map[string]any) (int, any, *a
 // ones the zone (default "neo-a"), as the API echoes them.
 func regionZone(o map[string]any, coll string, body map[string]any) {
 	switch coll {
-	case "vpcs", "public-ips", "nat-gateways", "volumes", "buckets", "load-balancers", "databases":
+	case "vpcs", "public-ips", "nat-gateways", "volumes", "buckets", "load-balancers", "databases", "apps":
 		o["region"] = orDefault(body["region"], "neo")
 	}
 	switch coll {
