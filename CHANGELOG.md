@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-11-28)
 
 - New: resources `tebibcloud_app`, `tebibcloud_app_database_attachment` and `tebibcloud_app_domain`,
   and data source `tebibcloud_app`.
@@ -10,6 +10,7 @@
   send a target group's traffic to an app of the load balancer's VPC.
 - `tebibcloud_app_database_attachment` needs Terraform 1.11 or later (OpenTofu 1.11 or later):
   its `password` is write-only, so it never enters the plan or state.
+- Changed: resource and attribute descriptions no longer carry internal implementation details.
 
 ## 0.1.0 (2026-11-25)
 
