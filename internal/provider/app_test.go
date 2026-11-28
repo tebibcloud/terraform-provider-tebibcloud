@@ -24,7 +24,9 @@ resource "tebibcloud_app" "site" {
 }
 
 func appID(srv *mockapi.Server) string {
-	return srv.Find("/projects/p-test/apps", "name", "site")
+	// Find returns the object's path; the tests want the bare id.
+	path := srv.Find("/projects/p-test/apps", "name", "site")
+	return path[strings.LastIndex(path, "/")+1:]
 }
 
 // TestAppLifecycle starts from an image with all three processes and an environment, then changes
@@ -74,7 +76,7 @@ func TestAppLifecycle(t *testing.T) {
 					resource.TestCheckResourceAttr("tebibcloud_app.site", "env.%", "2"),
 					resource.TestCheckResourceAttr("tebibcloud_app.site", "release", "1"),
 					resource.TestCheckResourceAttrSet("tebibcloud_app.site", "url"),
-					resource.TestCheckResourceAttr("tebibcloud_app.site", "github_repo", ""),
+					resource.TestCheckNoResourceAttr("tebibcloud_app.site", "github_repo"),
 				),
 			},
 			{
