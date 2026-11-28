@@ -49,6 +49,15 @@ resource "tebibcloud_app" "api" {
   github_root_dir = "services/api"
 }
 
+# An app on a subnet of your own VPC: its VMs and load balancers reach it privately. The VPC and
+# subnet can't be changed later (changing them replaces the app).
+resource "tebibcloud_app" "internal" {
+  name      = "internal"
+  image     = "nginx:1.27"
+  vpc_id    = tebibcloud_vpc.main.id
+  subnet_id = tebibcloud_subnet.apps.id
+}
+
 output "site_url" {
   value = tebibcloud_app.site.url
 }
@@ -74,8 +83,10 @@ output "site_url" {
 - `project_id` (String) Project ID (`p-...`). Default: the provider's `project`. Changing it replaces the resource.
 - `region` (String) Region code, e.g. `neo`. Default: the home region. Changing it replaces the resource.
 - `registry_credential_id` (String) ID of a saved registry credential, for a private image.
+- `subnet_id` (String) Subnet ID (`subnet-...`) the app's pods sit on. Default: the VPC's default subnet. VMs and load balancers of the VPC reach the app; its internet access goes through the VPC's NAT gateway (without one the app has no internet). Changing it replaces the app.
 - `tags` (Map of String) Tags (key-value pairs). IAM policies can match them. Default: none.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
+- `vpc_id` (String) VPC ID (`vpc-...`) the app's pods sit in. Default: the subnet's VPC, else the project's default VPC. Changing it replaces the app.
 - `web` (Attributes) The web process, reached at the app's URL. (see [below for nested schema](#nestedatt--web))
 - `worker` (Attributes) A background process with no address. (see [below for nested schema](#nestedatt--worker))
 - `zone` (String) Zone code in the region, e.g. `neo-a`. Default: chosen by the platform. Changing it replaces the resource.

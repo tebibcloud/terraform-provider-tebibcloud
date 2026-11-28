@@ -34,6 +34,15 @@ resource "tebibcloud_app" "api" {
   github_root_dir = "services/api"
 }
 
+# An app on a subnet of your own VPC: its VMs and load balancers reach it privately. The VPC and
+# subnet can't be changed later (changing them replaces the app).
+resource "tebibcloud_app" "internal" {
+  name      = "internal"
+  image     = "nginx:1.27"
+  vpc_id    = tebibcloud_vpc.main.id
+  subnet_id = tebibcloud_subnet.apps.id
+}
+
 output "site_url" {
   value = tebibcloud_app.site.url
 }

@@ -38,6 +38,8 @@ type AppIn struct {
 	Tags                 map[string]string `json:"tags"`
 	Region               *string           `json:"region,omitempty"`
 	Zone                 *string           `json:"zone,omitempty"`
+	VPCID                *string           `json:"vpc_id,omitempty"`
+	SubnetID             *string           `json:"subnet_id,omitempty"`
 	Image                *string           `json:"image,omitempty"`
 	Github               *AppGithubIn      `json:"github,omitempty"`
 	RegistryCredentialID *string           `json:"registry_credential_id,omitempty"`
@@ -112,6 +114,8 @@ type App struct {
 	Meta
 	Region               string       `json:"region"`
 	Zone                 *string      `json:"zone"`
+	VPCID                string       `json:"vpc_id"`
+	SubnetID             string       `json:"subnet_id"`
 	Source               string       `json:"source"`
 	Image                string       `json:"image"`
 	GithubRepo           string       `json:"github_repo"`

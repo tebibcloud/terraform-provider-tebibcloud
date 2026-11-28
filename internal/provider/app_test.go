@@ -585,3 +585,122 @@ func TestAppDomainImportIDIsChecked(t *testing.T) {
 		},
 	})
 }
+
+// TestAppVPCAndSubnet: both default to the VPC's, and changing either replaces the app.
+func TestAppVPCAndSubnet(t *testing.T) {
+	srv := newMock(t)
+	unitTest(t, resource.TestCase{
+		Steps: []resource.TestStep{
+			{
+				Config: appConfig(srv, `image = "nginx"`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("tebibcloud_app.site", "vpc_id", "vpc-1"),
+					resource.TestCheckResourceAttr("tebibcloud_app.site", "subnet_id", "subnet-1"),
+				),
+			},
+			{
+				Config: appConfig(srv, `image = "nginx"`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction("tebibcloud_app.site", plancheck.ResourceActionNoop),
+				}},
+			},
+			{
+				Config: appConfig(srv, `
+  image     = "nginx"
+  vpc_id    = "vpc-1"
+  subnet_id = "subnet-2"
+`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction("tebibcloud_app.site", plancheck.ResourceActionDestroyBeforeCreate),
+				}},
+				Check: resource.TestCheckResourceAttr("tebibcloud_app.site", "subnet_id", "subnet-2"),
+			},
+		},
+	})
+}
+
+func TestAppDataSourceShowsVPCAndSubnet(t *testing.T) {
+	srv := newMock(t)
+	unitTest(t, resource.TestCase{
+		Steps: []resource.TestStep{{
+			Config: appConfig(srv, `image = "nginx"`) + `
+data "tebibcloud_app" "site" {
+  name       = "site"
+  depends_on = [tebibcloud_app.site]
+}
+`,
+			Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckResourceAttr("data.tebibcloud_app.site", "vpc_id", "vpc-1"),
+				resource.TestCheckResourceAttr("data.tebibcloud_app.site", "subnet_id", "subnet-1"),
+			),
+		}},
+	})
+}
+
+func lbTargetConfig(srv *mockapi.Server, target string) string {
+	return mockProvider(srv) + `
+resource "tebibcloud_app" "site" {
+  name  = "site"
+  image = "nginx"
+}
+
+resource "tebibcloud_load_balancer" "web" {
+  name = "web"
+}
+
+resource "tebibcloud_load_balancer_target_group" "web" {
+  load_balancer_id = tebibcloud_load_balancer.web.id
+  name             = "web"
+  port             = 80
+}
+
+resource "tebibcloud_load_balancer_target" "t" {
+  load_balancer_id = tebibcloud_load_balancer.web.id
+  target_group_id  = tebibcloud_load_balancer_target_group.web.id
+` + target + `
+}
+`
+}
+
+// TestLoadBalancerTargetIsAnApp: an app is a target by app_id, and exactly one of vm_id and
+// app_id is accepted.
+func TestLoadBalancerTargetIsAnApp(t *testing.T) {
+	srv := newMock(t)
+	unitTest(t, resource.TestCase{
+		Steps: []resource.TestStep{
+			{
+				Config:      lbTargetConfig(srv, ``),
+				ExpectError: regexpMust(`vm_id|app_id`), PlanOnly: true,
+			},
+			{
+				Config:      lbTargetConfig(srv, "vm_id = \"vm-1\"\napp_id = tebibcloud_app.site.id"),
+				ExpectError: regexpMust(`vm_id|app_id`), PlanOnly: true,
+			},
+			{
+				Config: lbTargetConfig(srv, `app_id = tebibcloud_app.site.id`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrPair("tebibcloud_load_balancer_target.t", "app_id", "tebibcloud_app.site", "id"),
+					resource.TestCheckNoResourceAttr("tebibcloud_load_balancer_target.t", "vm_id"),
+					resource.TestCheckResourceAttr("tebibcloud_load_balancer_target.t", "effective_port", "80"),
+				),
+			},
+			{
+				Config: lbTargetConfig(srv, `app_id = tebibcloud_app.site.id`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction("tebibcloud_load_balancer_target.t", plancheck.ResourceActionNoop),
+				}},
+			},
+		},
+	})
+}
+
+// The mock the tests above stand on refuses an app that doesn't exist.
+func TestMockRefusesAnUnknownAppTarget(t *testing.T) {
+	srv := newMock(t)
+	unitTest(t, resource.TestCase{
+		Steps: []resource.TestStep{{
+			Config:      lbTargetConfig(srv, `app_id = "app-missing"`),
+			ExpectError: regexpMust(`App app-missing not found`),
+		}},
+	})
+}

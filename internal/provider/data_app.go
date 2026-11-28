@@ -27,6 +27,8 @@ type appDataModel struct {
 	State         types.String `tfsdk:"state"`
 	Region        types.String `tfsdk:"region"`
 	Zone          types.String `tfsdk:"zone"`
+	VPCID         types.String `tfsdk:"vpc_id"`
+	SubnetID      types.String `tfsdk:"subnet_id"`
 	Source        types.String `tfsdk:"source"`
 	Image         types.String `tfsdk:"image"`
 	GithubRepo    types.String `tfsdk:"github_repo"`
@@ -63,6 +65,8 @@ func (d *appDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, re
 		Attributes: mergeDS(attrs, map[string]schema.Attribute{
 			"region":          dsString("Region code, e.g. `neo`."),
 			"zone":            dsString("Zone code in the region, empty if the platform didn't pick one."),
+			"vpc_id":          dsString("The VPC the app's pods sit in."),
+			"subnet_id":       dsString("The subnet of that VPC the pods sit on."),
 			"source":          dsString("`image` or `github`."),
 			"image":           dsString("The image the app runs (for a GitHub app, the one built last)."),
 			"github_repo":     dsString("The repository, `owner/name`, for a GitHub app."),
@@ -129,6 +133,8 @@ func (d *appDataSource) Read(ctx context.Context, req datasource.ReadRequest, re
 	m.State = types.StringValue(a.State)
 	m.Region = types.StringValue(a.Region)
 	m.Zone = zoneValue(a.Zone)
+	m.VPCID = types.StringValue(a.VPCID)
+	m.SubnetID = types.StringValue(a.SubnetID)
 	m.Source = types.StringValue(a.Source)
 	m.Image = types.StringValue(a.Image)
 	m.GithubRepo = types.StringValue(a.GithubRepo)

@@ -544,14 +544,20 @@ func (s *Server) lbPart(method, pp, ip string, o map[string]any, rest []string, 
 			o["target_groups"] = append(append([]any{}, groups[:idx]...), groups[idx+1:]...)
 			return s.lbChanged(ip, o)
 		case len(rest) == 3 && rest[2] == "targets" && method == http.MethodPost:
-			vm := s.objs[pp+"/vms/"+str(body["vm_id"])]
-			if vm == nil {
-				return 0, nil, fail(404, "NotFound", "VM "+str(body["vm_id"])+" not found")
+			if (body["vm_id"] == nil) == (body["app_id"] == nil) {
+				return 0, nil, fail(422, "InvalidRequest", "give exactly one of vm_id or app_id")
+			}
+			ref, refKey, noun := body["vm_id"], "vm_id", "VM"
+			if body["app_id"] != nil {
+				ref, refKey, noun = body["app_id"], "app_id", "App"
+			}
+			if s.objs[pp+"/"+map[string]string{"vm_id": "vms", "app_id": "apps"}[refKey]+"/"+str(ref)] == nil {
+				return 0, nil, fail(404, "NotFound", noun+" "+str(ref)+" not found")
 			}
 			for _, t := range lbList(g, "targets") {
 				tm := t.(map[string]any)
-				if tm["vm_id"] == body["vm_id"] && str(tm["port"]) == str(body["port"]) {
-					return 0, nil, conflict("VM is already a target of the group on that port")
+				if tm[refKey] == ref && str(tm["port"]) == str(body["port"]) {
+					return 0, nil, conflict(noun + " is already a target of the group on that port")
 				}
 			}
 			port := body["port"]
@@ -566,7 +572,7 @@ func (s *Server) lbPart(method, pp, ip string, o map[string]any, rest []string, 
 				}
 			}
 			g["targets"] = append(lbList(g, "targets"), map[string]any{
-				"id": s.id("lbt"), "vm_id": body["vm_id"], "port": port, "effective_port": eff,
+				"id": s.id("lbt"), "vm_id": body["vm_id"], "app_id": body["app_id"], "port": port, "effective_port": eff,
 				"health": health, "health_reason": "", "created_at": now(),
 			})
 			return s.lbChanged(ip, o)

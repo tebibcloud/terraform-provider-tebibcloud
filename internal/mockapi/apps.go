@@ -158,6 +158,7 @@ func (s *Server) initApp(id string, o, body map[string]any) *apiErr {
 	o["hostname"] = str(o["name"]) + "." + appDomain
 	o["url"] = "https://" + str(o["hostname"])
 	o["database_id"], o["zone"] = nil, nil
+	o["vpc_id"], o["subnet_id"] = orDefault(body["vpc_id"], "vpc-1"), orDefault(body["subnet_id"], "subnet-1")
 	o["domains"] = []any{map[string]any{
 		"id": "dom-" + id, "hostname": o["hostname"], "kind": "default", "status": "active",
 		"status_reason": "", "verified": true, "cname_target": nil, "certificate_id": nil,

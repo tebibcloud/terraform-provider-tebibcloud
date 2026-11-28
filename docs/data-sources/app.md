@@ -49,9 +49,11 @@ output "site_url" {
 - `release` (Number) The number of the newest release.
 - `source` (String) `image` or `github`.
 - `state` (String) Lifecycle state.
+- `subnet_id` (String) The subnet of that VPC the pods sit on.
 - `tags` (Map of String) Tags.
 - `trn` (String) TRN.
 - `url` (String) The app's address.
+- `vpc_id` (String) The VPC the app's pods sit in.
 - `zone` (String) Zone code in the region, empty if the platform didn't pick one.
 
 <a id="nestedatt--processes"></a>

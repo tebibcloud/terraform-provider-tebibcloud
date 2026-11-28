@@ -965,6 +965,7 @@ type lbTargetModel struct {
 	LoadBalancerID types.String   `tfsdk:"load_balancer_id"`
 	TargetGroupID  types.String   `tfsdk:"target_group_id"`
 	VMID           types.String   `tfsdk:"vm_id"`
+	AppID          types.String   `tfsdk:"app_id"`
 	Port           types.Int64    `tfsdk:"port"`
 	EffectivePort  types.Int64    `tfsdk:"effective_port"`
 	Health         types.String   `tfsdk:"health"`
@@ -980,17 +981,19 @@ func (r *lbTargetResource) Metadata(_ context.Context, req resource.MetadataRequ
 
 func (r *lbTargetResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "A VM in a load balancer's target group. The VM must be in the load " +
-			"balancer's VPC, and its security groups must let the load balancer reach the port. " +
-			"Any change replaces the target.",
+		MarkdownDescription: "A VM or an app in a load balancer's target group. It must be in the load " +
+			"balancer's VPC. For a VM, its security groups must let the load balancer reach the port. " +
+			"An app takes the traffic on its web process (its web port by default; only its web and health ports are open, so `port` and the group's health check port must be one of them). " +
+			"Give exactly one of `vm_id` or `app_id`. Any change replaces the target.",
 		Attributes: map[string]schema.Attribute{
 			"id":               idAttr("Target ID (`lbt-...`)."),
 			"project_id":       projectIDAttr(),
 			"load_balancer_id": replaceString("Load balancer ID (`lb-...`).", true),
 			"target_group_id":  replaceString("Target group ID (`lbtg-...`).", true),
-			"vm_id":            replaceString("VM ID (`vm-...`).", true),
+			"vm_id":            targetRef("VM ID (`vm-...`). Exactly one of `vm_id` or `app_id`.", "app_id"),
+			"app_id":           targetRef("App ID (`app-...`). Exactly one of `vm_id` or `app_id`.", "vm_id"),
 			"port": schema.Int64Attribute{
-				Optional: true, MarkdownDescription: "Port on the VM (1-65535). Default: the target group's port.",
+				Optional: true, MarkdownDescription: "Port on the VM (1-65535). Default: the target group's port (for an app, its web process's port, which must be its web or health port).",
 				Validators:    []validator.Int64{int64validator.Between(1, 65535)},
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
@@ -1032,7 +1035,8 @@ func (m *lbTargetModel) groupPath() string {
 
 func (m *lbTargetModel) fromAPI(t *client.LBTarget) {
 	m.ID = types.StringValue(t.ID)
-	m.VMID = types.StringValue(t.VMID)
+	m.VMID = optString(t.VMID)
+	m.AppID = optString(t.AppID)
 	m.Port = optInt(t.Port)
 	m.EffectivePort = types.Int64Value(t.EffectivePort)
 	m.Health = types.StringValue(t.Health)
@@ -1067,13 +1071,13 @@ func (r *lbTargetResource) Create(ctx context.Context, req resource.CreateReques
 	}
 	c := r.client()
 	var lb client.LoadBalancer
-	body := client.TargetIn{VMID: plan.VMID.ValueString(), Port: int64Ptr(plan.Port)}
+	body := client.TargetIn{VMID: strPtr(plan.VMID), AppID: strPtr(plan.AppID), Port: int64Ptr(plan.Port)}
 	if err := c.Post(ctx, plan.groupPath()+"/targets", body, &lb); err != nil {
 		apiError(&resp.Diagnostics, "Adding the target", err)
 		return
 	}
 	match := func(t *client.LBTarget) bool {
-		return t.VMID == plan.VMID.ValueString() && ((t.Port == nil && plan.Port.IsNull()) ||
+		return ptrEq(t.VMID, strPtr(plan.VMID)) && ptrEq(t.AppID, strPtr(plan.AppID)) && ((t.Port == nil && plan.Port.IsNull()) ||
 			(t.Port != nil && !plan.Port.IsNull() && *t.Port == plan.Port.ValueInt64()))
 	}
 	t := findTarget(&lb, plan.TargetGroupID.ValueString(), match)
@@ -1132,4 +1136,22 @@ func (r *lbTargetResource) Delete(ctx context.Context, req resource.DeleteReques
 	ctx, cancel := withTimeout(ctx, d, ds, &resp.Diagnostics)
 	defer cancel()
 	deleteLBPart(ctx, r.client(), state.lbPath(), "/target-groups/"+state.TargetGroupID.ValueString()+"/targets/"+state.ID.ValueString(), "the target", &resp.Diagnostics)
+}
+
+// targetRef is the vm_id or app_id of a load balancer target: exactly one is set.
+func targetRef(desc, other string) schema.StringAttribute {
+	return schema.StringAttribute{
+		Optional: true, MarkdownDescription: desc,
+		PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+		Validators: []validator.String{
+			stringvalidator.ExactlyOneOf(path.MatchRoot(other)),
+		},
+	}
+}
+
+func ptrEq(a, b *string) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
 }

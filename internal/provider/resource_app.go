@@ -35,6 +35,8 @@ type appModel struct {
 	projectMeta
 	Region               types.String   `tfsdk:"region"`
 	Zone                 types.String   `tfsdk:"zone"`
+	VPCID                types.String   `tfsdk:"vpc_id"`
+	SubnetID             types.String   `tfsdk:"subnet_id"`
 	Image                types.String   `tfsdk:"image"`
 	RegistryCredentialID types.String   `tfsdk:"registry_credential_id"`
 	GithubRepo           types.String   `tfsdk:"github_repo"`
@@ -179,8 +181,25 @@ func (r *appResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp
 				Optional: true, Sensitive: true, ElementType: types.StringType,
 				MarkdownDescription: "Environment variables. Sensitive: kept in the Terraform state, so keep the state encrypted.",
 			},
-			"region":      regionAttr("the home region"),
-			"zone":        zoneAttr(),
+			"region": regionAttr("the home region"),
+			"zone":   zoneAttr(),
+			"vpc_id": schema.StringAttribute{
+				Optional: true, Computed: true,
+				MarkdownDescription: "VPC ID (`vpc-...`) the app's pods sit in. Default: the subnet's VPC, else the project's default VPC. " +
+					"Changing it replaces the app.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"subnet_id": schema.StringAttribute{
+				Optional: true, Computed: true,
+				MarkdownDescription: "Subnet ID (`subnet-...`) the app's pods sit on. Default: the VPC's default subnet. " +
+					"VMs and load balancers of the VPC reach the app; its internet access goes through the VPC's NAT gateway " +
+					"(without one the app has no internet). Changing it replaces the app.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown(),
+				},
+			},
 			"url":         volatileString("The app's address."),
 			"hostname":    computedString("The app's host name."),
 			"database_id": volatileString("The managed Postgres attached to the app (see `tebibcloud_app_database_attachment`)."),
@@ -240,6 +259,8 @@ func (m *appModel) fromAPI(a *client.App) {
 	m.projectMeta.fromAPI(a.Meta)
 	m.Region = types.StringValue(a.Region)
 	m.Zone = zoneValue(a.Zone)
+	m.VPCID = types.StringValue(a.VPCID)
+	m.SubnetID = types.StringValue(a.SubnetID)
 	if a.Source == "github" {
 		m.Image = types.StringNull()
 		m.GithubRepo = types.StringValue(a.GithubRepo)
@@ -341,6 +362,7 @@ func (r *appResource) Create(ctx context.Context, req resource.CreateRequest, re
 	body := client.AppIn{
 		Name: plan.Name.ValueString(), Description: plan.Description.ValueString(),
 		Tags: tagsFrom(ctx, plan.Tags, &resp.Diagnostics), Region: strPtr(plan.Region), Zone: strPtr(plan.Zone),
+		VPCID: strPtr(plan.VPCID), SubnetID: strPtr(plan.SubnetID),
 		Image: strPtr(plan.Image), RegistryCredentialID: strPtr(plan.RegistryCredentialID),
 		Web:    processIn(ctx, plan.Web, types.ObjectNull(appProcessAttrTypes), &resp.Diagnostics),
 		Worker: processIn(ctx, plan.Worker, types.ObjectNull(appProcessAttrTypes), &resp.Diagnostics),

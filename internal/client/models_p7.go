@@ -83,12 +83,13 @@ type HealthCheck struct {
 }
 
 type LBTarget struct {
-	ID            string `json:"id"`
-	VMID          string `json:"vm_id"`
-	Port          *int64 `json:"port"`
-	EffectivePort int64  `json:"effective_port"`
-	Health        string `json:"health"`
-	HealthReason  string `json:"health_reason"`
+	ID            string  `json:"id"`
+	VMID          *string `json:"vm_id"`
+	AppID         *string `json:"app_id"`
+	Port          *int64  `json:"port"`
+	EffectivePort int64   `json:"effective_port"`
+	Health        string  `json:"health"`
+	HealthReason  string  `json:"health_reason"`
 }
 
 type TargetGroup struct {
@@ -206,9 +207,11 @@ type ListenerIn struct {
 	ManagedCertificate *ManagedCertificateIn `json:"managed_certificate,omitempty"`
 }
 
+// TargetIn is exactly one of a VM or an app.
 type TargetIn struct {
-	VMID string `json:"vm_id"`
-	Port *int64 `json:"port,omitempty"`
+	VMID  *string `json:"vm_id,omitempty"`
+	AppID *string `json:"app_id,omitempty"`
+	Port  *int64  `json:"port,omitempty"`
 }
 
 // -- hosted DNS -----------------------------------------------------------------------------
