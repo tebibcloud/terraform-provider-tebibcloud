@@ -55,7 +55,10 @@ func (p *tebibcloudProvider) Schema(_ context.Context, _ provider.SchemaRequest,
 			"(projects, VPCs, VMs, volumes, public IPs, IAM) through its public API.\n\n" +
 			"It reads the same settings as the `tebib` CLI. Each setting comes from the first of: " +
 			"the provider block, an environment variable, the CLI profile files " +
-			"(`~/.config/tebib/config.toml` and `credentials.toml`), the default.",
+			"(`~/.config/tebib/config.toml` and `credentials.toml`), the default.\n\n" +
+			"A new resource can be `scheduled` for a while before it starts. It is kept, starts by " +
+			"itself and is not charged until then, so don't create it again. If a create times out " +
+			"while it is still `scheduled`, you get a warning and it stays in the state.",
 		Attributes: map[string]schema.Attribute{
 			"endpoint": schema.StringAttribute{
 				Optional: true,

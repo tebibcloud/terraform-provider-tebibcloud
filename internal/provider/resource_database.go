@@ -326,16 +326,26 @@ func (r *databaseResource) Create(ctx context.Context, req resource.CreateReques
 		apiError(&resp.Diagnostics, "Creating the database", err)
 		return
 	}
+	wanted := plan // the public access asked for; fromAPI overwrites it with what is open
 	plan.fromAPI(&created)
 	plan.Password = optString(created.Password)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
-	settled, err := r.settled(ctx, project, created.ID)
+	settled, err := client.WaitCreated[client.Database](ctx, r.client(), databasePath(project, created.ID), nil)
 	if settled != nil {
 		plan.fromAPI(settled)
 		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 	}
 	if err != nil {
-		waitError(&resp.Diagnostics, "the database", err)
+		if exposure != nil && stillScheduled(err) {
+			// A successful create must return what was planned. The next refresh reads that
+			// public access is still closed, and the run after it opens it.
+			plan.PublicEnabled, plan.AllowAll = wanted.PublicEnabled, wanted.AllowAll
+			plan.FallbackEnabled, plan.AllowList = wanted.FallbackEnabled, wanted.AllowList
+			resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+			resp.Diagnostics.AddWarning("Public access is not open yet",
+				"The database has not started. Run Terraform again once it has, to open it to the internet.")
+		}
+		createWaitError(&resp.Diagnostics, "the database", err)
 		return
 	}
 	if exposure != nil {

@@ -94,13 +94,13 @@ func (r *simpleResource[A, M, PM]) Create(ctx context.Context, req resource.Crea
 	}
 	r.fill(plan, &created)
 	resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
-	settled, err := client.Wait[A](ctx, r.client(), client.ProjectPath(project, r.spec.collection, created.GetMeta().ID), nil)
+	settled, err := client.WaitCreated[A](ctx, r.client(), client.ProjectPath(project, r.spec.collection, created.GetMeta().ID), nil)
 	if settled != nil {
 		r.fill(plan, settled)
 		resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
 	}
 	if err != nil {
-		waitError(&resp.Diagnostics, "the "+r.spec.noun, err)
+		createWaitError(&resp.Diagnostics, "the "+r.spec.noun, err)
 	}
 }
 

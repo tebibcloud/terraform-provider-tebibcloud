@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Changed: a new resource that is waiting to start has the state `scheduled`. Creating it waits for
+  it to start. If the create times out while it is still `scheduled`, the resource is kept in the
+  state and you get a warning, not an error, so it is not replaced on the next run. It starts by
+  itself and is not charged until then. Run Terraform again later for anything that needs it
+  running.
+
 ## 0.2.0 (2026-11-28)
 
 - New: resources `tebibcloud_app`, `tebibcloud_app_database_attachment` and `tebibcloud_app_domain`,

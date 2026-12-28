@@ -222,13 +222,13 @@ func (r *loadBalancerResource) Create(ctx context.Context, req resource.CreateRe
 	}
 	plan.fromAPI(&lb)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
-	settled, err := client.Wait[client.LoadBalancer](ctx, r.client(), lbPath(project, lb.ID), nil)
+	settled, err := client.WaitCreated[client.LoadBalancer](ctx, r.client(), lbPath(project, lb.ID), nil)
 	if settled != nil {
 		plan.fromAPI(settled)
 		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 	}
 	if err != nil {
-		waitError(&resp.Diagnostics, "the load balancer", err)
+		createWaitError(&resp.Diagnostics, "the load balancer", err)
 	}
 }
 

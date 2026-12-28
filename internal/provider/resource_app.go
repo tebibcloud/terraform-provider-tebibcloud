@@ -392,13 +392,13 @@ func (r *appResource) Create(ctx context.Context, req resource.CreateRequest, re
 	}
 	plan.fromAPI(&created)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
-	settled, err := r.settled(ctx, project, created.ID)
+	settled, err := client.WaitCreated[client.App](ctx, r.client(), appPath(project, created.ID), nil)
 	if settled != nil {
 		plan.fromAPI(settled)
 		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 	}
 	if err != nil {
-		waitError(&resp.Diagnostics, "the app", err)
+		createWaitError(&resp.Diagnostics, "the app", err)
 	}
 }
 

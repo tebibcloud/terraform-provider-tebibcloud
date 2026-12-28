@@ -291,16 +291,19 @@ func (r *vmResource) Create(ctx context.Context, req resource.CreateRequest, res
 		plan.RootDiskGiB = types.Int64Null()
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
-	settled, err := client.Wait(ctx, r.client(), vmPath(&plan), powerIs(body.PowerState))
+	settled, err := client.WaitCreated(ctx, r.client(), vmPath(&plan), powerIs(body.PowerState))
 	if settled != nil {
 		save(settled)
 	}
-	if err == nil {
-		r.readRootDisk(ctx, &plan, &resp.Diagnostics)
+	if err == nil || stillScheduled(err) {
+		// The create deadline may be over: the boot disk of a waiting VM is still read.
+		readCtx, done := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		defer done()
+		r.readRootDisk(readCtx, &plan, &resp.Diagnostics)
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 	if err != nil {
-		waitError(&resp.Diagnostics, "the VM", err)
+		createWaitError(&resp.Diagnostics, "the VM", err)
 	}
 }
 

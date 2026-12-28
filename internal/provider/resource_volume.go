@@ -116,13 +116,13 @@ func (r *volumeResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 	plan.fromAPI(&vol)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
-	settled, err := client.Wait[client.Volume](ctx, r.client(), volumePath(project, vol.ID), nil)
+	settled, err := client.WaitCreated[client.Volume](ctx, r.client(), volumePath(project, vol.ID), nil)
 	if settled != nil {
 		plan.fromAPI(settled)
 		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 	}
 	if err != nil {
-		waitError(&resp.Diagnostics, "the volume", err)
+		createWaitError(&resp.Diagnostics, "the volume", err)
 	}
 }
 

@@ -47,6 +47,10 @@ type Server struct {
 	failCreate map[string]string
 	// appEnv holds each app's environment values: the API only returns the names.
 	appEnv map[string]map[string]string
+	// holding is the collections whose creates wait in "scheduled"; held is what each waiting
+	// resource gets once it is placed.
+	holding map[string]bool
+	held    map[string]map[string]any
 }
 
 type transition struct {
@@ -63,6 +67,8 @@ func New() *Server {
 		order:      map[string]int{},
 		pending:    map[string]*transition{},
 		failCreate: map[string]string{},
+		holding:    map[string]bool{},
+		held:       map[string]map[string]any{},
 	}
 	s.seedProject(Org, Project, "test")
 	s.Server = httptest.NewServer(http.HandlerFunc(s.serve))
@@ -128,6 +134,26 @@ func (s *Server) Count(collectionPath string) int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return len(s.sortedPaths(collectionPath))
+}
+
+// HoldScheduled makes everything created in collection from now on wait in "scheduled".
+func (s *Server) HoldScheduled(collection string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.holding[collection] = true
+}
+
+// Place lets every waiting resource start, and stops holding new ones.
+func (s *Server) Place() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for path, apply := range s.held {
+		if o, ok := s.objs[path]; ok && o["state"] == "scheduled" {
+			o["state"] = "creating"
+			s.settleLater(path, false, apply)
+		}
+	}
+	s.holding, s.held = map[string]bool{}, map[string]map[string]any{}
 }
 
 // FailNextCreate makes the next resource created in collection (e.g. "vms") end in error.
@@ -645,6 +671,10 @@ func (s *Server) create(project, coll string, body map[string]any) (int, any, *a
 			apply = map[string]any{}
 		}
 		apply["state"], apply["status_message"] = "error", msg
+	}
+	if s.holding[coll] && o["state"] == "creating" {
+		o["state"] = "scheduled"
+		s.held[cp+"/"+id] = apply
 	}
 	s.put(cp+"/"+id, o)
 	if o["state"] == "creating" {

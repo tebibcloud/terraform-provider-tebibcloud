@@ -244,6 +244,25 @@ func waitError(diags *diag.Diagnostics, what string, err error) {
 	diags.AddError("Waiting for "+what, err.Error())
 }
 
+// createWaitError is waitError for the wait right after a create. A resource that is still
+// scheduled gets a warning, not an error: an error would taint it, and the next run would
+// replace a resource that only has to wait. The caller has already saved the state.
+func createWaitError(diags *diag.Diagnostics, what string, err error) {
+	if stillScheduled(err) {
+		diags.AddWarning(what+" is still scheduled", "It is kept in the state and starts by itself; "+
+			"it is not charged until then. Don't create it again. Anything that needs it running "+
+			"may fail until then: run Terraform again later.")
+		return
+	}
+	waitError(diags, what, err)
+}
+
+// stillScheduled is true when a wait timed out on a resource that has not started yet.
+func stillScheduled(err error) bool {
+	var timeout *client.WaitTimeoutError
+	return errors.As(err, &timeout) && timeout.State == client.Scheduled
+}
+
 // -- common schema attributes ---------------------------------------------------------------
 
 func idAttr(desc string) schema.StringAttribute {

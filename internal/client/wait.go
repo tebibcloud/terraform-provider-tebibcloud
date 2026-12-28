@@ -22,6 +22,10 @@ type Lifecycle struct {
 // Life returns the lifecycle fields; it lets Wait read any resource.
 func (l Lifecycle) Life() Lifecycle { return l }
 
+// Scheduled is the state of a new resource that is accepted and waits to start. It starts by
+// itself, and can stay like this for longer than any timeout.
+const Scheduled = "scheduled"
+
 // Stateful is any resource with a lifecycle state.
 type Stateful interface{ Life() Lifecycle }
 
@@ -30,6 +34,14 @@ type Stateful interface{ Life() Lifecycle }
 // the deadline on ctx.
 func Wait[T Stateful](ctx context.Context, c *Client, path string, ready func(T) bool) (*T, error) {
 	return wait(ctx, c, path, false, ready)
+}
+
+// WaitCreated is Wait for a resource that was just created: it also waits through Scheduled.
+// Changes to a resource that already waits use Wait, which returns once they are accepted.
+func WaitCreated[T Stateful](ctx context.Context, c *Client, path string, ready func(T) bool) (*T, error) {
+	return Wait(ctx, c, path, func(obj T) bool {
+		return obj.Life().State != Scheduled && (ready == nil || ready(obj))
+	})
 }
 
 // WaitFor polls path until done is true, whatever the lifecycle state: for resources that
