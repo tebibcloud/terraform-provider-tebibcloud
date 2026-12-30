@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-30)
 
 - Changed: a new resource that is waiting to start has the state `scheduled`. Creating it waits for
   it to start. If the create times out while it is still `scheduled`, the resource is kept in the
