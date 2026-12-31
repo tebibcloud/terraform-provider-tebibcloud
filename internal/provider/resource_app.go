@@ -213,6 +213,7 @@ func (r *appResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp
 
 // ModifyPlan keeps the release number when nothing that makes a release changes (a description or
 // a tag, say), so the plan does not show it as "known after apply" and the number stays put.
+// An app that is not active yet may still get its first release while the update waits.
 func (r *appResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	// A replacement makes a new app: its first release is not the old one's number.
 	if req.Plan.Raw.IsNull() || req.State.Raw.IsNull() || len(resp.RequiresReplace) > 0 {
@@ -224,7 +225,7 @@ func (r *appResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if plan.Env.Equal(state.Env) && plan.Image.Equal(state.Image) &&
+	if isActive(state.State) && plan.Env.Equal(state.Env) && plan.Image.Equal(state.Image) &&
 		plan.RegistryCredentialID.Equal(state.RegistryCredentialID) &&
 		plan.Web.Equal(state.Web) && plan.Worker.Equal(state.Worker) && plan.Cron.Equal(state.Cron) {
 		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("release"), state.Release)...)

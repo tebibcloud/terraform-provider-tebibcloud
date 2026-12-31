@@ -1,12 +1,16 @@
 # Changelog
 
-## 0.3.0 (2026-12-30)
+## 0.3.0 (2026-12-31)
 
 - Changed: a new resource that is waiting to start has the state `scheduled`. Creating it waits for
   it to start. If the create times out while it is still `scheduled`, the resource is kept in the
   state and you get a warning, not an error, so it is not replaced on the next run. It starts by
   itself and is not charged until then. Run Terraform again later for anything that needs it
   running.
+- Fixed: changing a resource while it was still starting could fail with "Provider produced
+  inconsistent result after apply". Its state, and values it only gets when it starts (such as a
+  public address), are now "known after apply" in such a plan. Plans for active resources are
+  unchanged.
 
 ## 0.2.0 (2026-11-28)
 

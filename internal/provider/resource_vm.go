@@ -11,7 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
@@ -126,7 +125,7 @@ func (r *vmResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp 
 			},
 			"current_power_state": schema.StringAttribute{
 				Computed: true, MarkdownDescription: "Power state the platform last saw.",
-				PlanModifiers: keepUnlessPower,
+				PlanModifiers: []planmodifier.String{stringKeepWhenActive("power_state", "instance_type")},
 			},
 			"vcpus": schema.Int64Attribute{
 				Computed: true, MarkdownDescription: "vCPUs of the instance type.",
@@ -147,11 +146,11 @@ func (r *vmResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp 
 			"boot_volume_id": computedString("Boot volume ID (`vol-...`)."),
 			"restart_required": schema.BoolAttribute{
 				Computed: true, MarkdownDescription: "Whether a change waits for a restart.",
-				PlanModifiers: []planmodifier.Bool{boolKeepUnless("power_state", "instance_type")},
+				PlanModifiers: []planmodifier.Bool{boolKeepWhenActive("power_state", "instance_type")},
 			},
 			"guest_agent": schema.BoolAttribute{
 				Computed: true, MarkdownDescription: "Whether the guest agent is answering.",
-				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
+				PlanModifiers: []planmodifier.Bool{boolKeepWhenActive()},
 			},
 		}),
 		Blocks: map[string]schema.Block{

@@ -225,7 +225,7 @@ func newPublicIPResource() resource.Resource {
 		timeouts: [3]time.Duration{5 * time.Minute, 5 * time.Minute, 5 * time.Minute},
 		attrs: map[string]schema.Attribute{
 			"region":         regionAttr("the home region"),
-			"address":        computedString("The IPv4 address."),
+			"address":        addressString("The IPv4 address."),
 			"association":    volatileString("What the address points at: `none`, `vm` or `nat-gateway`."),
 			"vm_id":          volatileString("The VM it points at, if any."),
 			"nat_gateway_id": volatileString("The NAT gateway that carries its traffic, if any (also set for a VM's address)."),

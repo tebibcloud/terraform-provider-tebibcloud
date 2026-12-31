@@ -160,7 +160,7 @@ func (r *loadBalancerResource) Schema(ctx context.Context, _ resource.SchemaRequ
 			"zone":           zoneAttr(),
 			"vpc_id":         computedString("The VPC it is in."),
 			"address":        computedString("Its address inside the VPC (from 100.68.0.0/16)."),
-			"public_address": computedString("Its public IPv4 address (public load balancers)."),
+			"public_address": addressString("Its public IPv4 address (public load balancers)."),
 			"nodes_desired":  volatileInt("Load balancer instances it should run."),
 			"nodes_ready":    volatileInt("Load balancer instances running and ready."),
 		}),

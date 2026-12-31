@@ -281,6 +281,25 @@ func computedString(desc string) schema.StringAttribute {
 	}
 }
 
+// stateString is the lifecycle state: known in the plan only while the resource is active.
+func stateString(desc string) schema.StringAttribute {
+	return schema.StringAttribute{
+		Computed:            true,
+		MarkdownDescription: desc,
+		PlanModifiers:       []planmodifier.String{stringKeepWhenActive()},
+	}
+}
+
+// addressString is an address the platform may assign only when the resource starts. Once set it
+// never changes; an active resource without one (an internal load balancer) gets none.
+func addressString(desc string) schema.StringAttribute {
+	return schema.StringAttribute{
+		Computed:            true,
+		MarkdownDescription: desc,
+		PlanModifiers:       []planmodifier.String{stringKeepUnless(), stringKeepWhenActive()},
+	}
+}
+
 // volatileString is computed and may change on any update (status messages).
 func volatileString(desc string) schema.StringAttribute {
 	return schema.StringAttribute{Computed: true, MarkdownDescription: desc}
@@ -353,7 +372,7 @@ func metaAttrs(noun string, idDesc string) map[string]schema.Attribute {
 		"name":           nameAttr(noun),
 		"description":    descriptionAttr(),
 		"tags":           tagsAttr(),
-		"state":          computedString("Lifecycle state: `active` once ready (or `error`)."),
+		"state":          stateString("Lifecycle state: `active` once ready (or `error`)."),
 		"status_message": volatileString("What the platform last said about the resource."),
 		"created_at":     computedString("When it was created (RFC 3339)."),
 	}

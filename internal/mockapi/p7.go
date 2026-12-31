@@ -117,8 +117,7 @@ func (s *Server) p7(method, project string, parts []string, q map[string][]strin
 		if err := s.patchP7(coll, o, body); err != nil {
 			return true, 0, nil, err
 		}
-		o["state"] = "updating"
-		s.settleLater(ip, false, nil)
+		s.changed(ip, o)
 		if coll == "storage-keys" {
 			return true, 200, withoutSecret(o), nil
 		}
@@ -173,6 +172,10 @@ func (s *Server) createP7(project, coll string, body map[string]any) (int, any, 
 	case "apps":
 		if e := s.initApp(id, o, body); e != nil {
 			return 0, nil, e
+		}
+		if s.holding[coll] { // its first release is made when it starts
+			apply = map[string]any{"release": o["release"], "serving_release": o["serving_release"]}
+			o["release"], o["serving_release"] = nil, nil
 		}
 	case "buckets":
 		vis := str(body["visibility"])
@@ -242,9 +245,13 @@ func (s *Server) createP7(project, coll string, body map[string]any) (int, any, 
 				o["public_address"] = fmt.Sprintf("203.0.113.%d", s.seq%250+1)
 			}
 		}
+		address := o["public_address"]
+		if s.holding[coll] && body["public_ip_id"] == nil {
+			o["public_address"] = nil // its own address is assigned when it starts
+		}
 		o["nodes"] = map[string]any{"desired": 2, "ready": 0}
 		o["listeners"], o["target_groups"] = []any{}, []any{}
-		apply = map[string]any{"nodes": map[string]any{"desired": 2, "ready": 2}}
+		apply = map[string]any{"nodes": map[string]any{"desired": 2, "ready": 2}, "public_address": address}
 	case "databases":
 		plan, mode := orDefault(body["plan"], DefaultDatabasePlan), orDefault(body["mode"], "single")
 		spec, offered := databasePlans[str(plan)]
@@ -283,12 +290,11 @@ func (s *Server) createP7(project, coll string, body map[string]any) (int, any, 
 		o["maintenance_window"] = orDefault(body["maintenance_window"], "sun-02")
 		o["public"] = databasePublic(false, nil, false, false)
 		o["restore"], o["kept_backup_until"], o["disk_used_bytes"], o["events"] = nil, nil, nil, []any{}
-		out := clone(o)
-		out["password"] = "mock-password-" + id
-		s.put(cp+"/"+id, o)
-		s.settleLater(cp+"/"+id, false, map[string]any{
+		s.putCreated(coll, cp+"/"+id, o, map[string]any{
 			"instances": map[string]any{"desired": 1, "running": 1, "ready": 1, "primary": id + "-1", "standby": nil},
 		})
+		out := clone(o)
+		out["password"] = "mock-password-" + id
 		return 202, out, nil
 	case "certificates":
 		imported := body["certificate"] != nil
@@ -312,8 +318,7 @@ func (s *Server) createP7(project, coll string, body map[string]any) (int, any, 
 		o["issuer"], o["fingerprint"], o["serial"] = "", "", ""
 		o["test_certificate"], o["challenge_load_balancer_id"], o["used_by"] = false, nil, []any{}
 		o["issuance"] = map[string]any{"status": "idle", "attempts": 0, "started_at": nil, "last_attempt_at": nil, "next_attempt_at": nil}
-		s.put(cp+"/"+id, o)
-		s.settleLater(cp+"/"+id, false, map[string]any{
+		s.putCreated(coll, cp+"/"+id, o, map[string]any{
 			"status": "issued", "issuer": "Mock CA", "fingerprint": "ab12", "serial": "01",
 			"not_before": "2030-01-01T00:00:00Z", "not_after": "2030-04-01T00:00:00Z", "renew_after": "2030-03-01T00:00:00Z",
 		})
@@ -334,8 +339,7 @@ func (s *Server) createP7(project, coll string, body map[string]any) (int, any, 
 		o["next_run_at"], o["last_run"] = "2030-01-01T00:00:00Z", nil
 		o["failures"], o["missed"], o["snapshot_count"] = 0, 0, 0
 	}
-	s.put(cp+"/"+id, o)
-	s.settleLater(cp+"/"+id, false, apply)
+	s.putCreated(coll, cp+"/"+id, o, apply)
 	return 202, o, nil
 }
 
@@ -909,6 +913,9 @@ func databasePublic(enabled bool, allow []any, allowAll, fallback bool) map[stri
 // open a database, like the API.
 func (s *Server) databasePart(method string, o map[string]any, rest []string, body map[string]any) (int, any, *apiErr) {
 	if method == http.MethodPut && rest[0] == "exposure" {
+		if o["state"] == "scheduled" {
+			return 0, nil, conflict("The database is still scheduled; try again once it has started")
+		}
 		public, _ := body["public"].(bool)
 		allow, _ := body["allow_list"].([]any)
 		allowAll, _ := body["allow_all"].(bool)

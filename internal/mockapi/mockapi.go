@@ -400,8 +400,7 @@ func (s *Server) item(method, path string, body map[string]any) (int, any, *apiE
 				o[k] = v
 			}
 		}
-		o["state"] = "updating"
-		s.settleLater(path, false, nil)
+		s.changed(path, o)
 		return 200, o, nil
 	case http.MethodDelete:
 		if e := s.canDelete(path, o); e != nil {
@@ -634,6 +633,10 @@ func (s *Server) create(project, coll string, body map[string]any) (int, any, *a
 	case "public-ips":
 		o["address"] = fmt.Sprintf("203.0.113.%d", s.seq%250+1)
 		o["association"], o["vm_id"], o["nat_gateway_id"] = "none", nil, nil
+		if s.holding[coll] { // a waiting public IP has no address yet
+			apply = map[string]any{"address": o["address"]}
+			o["address"] = ""
+		}
 	case "ssh-keys":
 		key := strings.Join(strings.Fields(str(body["public_key"])), " ")
 		if !strings.HasPrefix(key, "ssh-") && !strings.HasPrefix(key, "ecdsa-") {
@@ -672,15 +675,31 @@ func (s *Server) create(project, coll string, body map[string]any) (int, any, *a
 		}
 		apply["state"], apply["status_message"] = "error", msg
 	}
+	s.putCreated(coll, cp+"/"+id, o, apply)
+	return 202, o, nil
+}
+
+// putCreated stores a new resource. It settles by itself, or waits in "scheduled" until Place
+// when its collection is held.
+func (s *Server) putCreated(coll, path string, o, apply map[string]any) {
 	if s.holding[coll] && o["state"] == "creating" {
 		o["state"] = "scheduled"
-		s.held[cp+"/"+id] = apply
+		s.held[path] = apply
 	}
-	s.put(cp+"/"+id, o)
+	s.put(path, o)
 	if o["state"] == "creating" {
-		s.settleLater(cp+"/"+id, false, apply)
+		s.settleLater(path, false, apply)
 	}
-	return 202, o, nil
+}
+
+// changed plays an accepted change: an active resource goes through "updating"; one that is
+// still scheduled or creating stays so, and starts with the change.
+func (s *Server) changed(path string, o map[string]any) {
+	if o["state"] == "scheduled" || (o["state"] == "creating" && s.pending[path] != nil) {
+		return
+	}
+	o["state"] = "updating"
+	s.settleLater(path, false, nil)
 }
 
 // regionZone gives regional resources the region the request named (default "neo"), and zonal
@@ -846,8 +865,8 @@ func (s *Server) action(method, project, coll, ip string, o map[string]any, rest
 		if size < toFloat(o["size_gib"]) {
 			return 0, nil, fail(400, "InvalidRequest", "size_gib: volumes can only grow")
 		}
-		o["size_gib"], o["state"] = size, "updating"
-		s.settleLater(ip, false, nil)
+		o["size_gib"] = size
+		s.changed(ip, o)
 		return 202, o, nil
 	case key == "public-ips/associate" && method == http.MethodPost:
 		if vmID := str(body["vm_id"]); vmID != "" {
